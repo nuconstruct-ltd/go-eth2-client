@@ -29,6 +29,7 @@ import (
 	"github.com/attestantio/go-eth2-client/internal/eventdispatch"
 	"github.com/r3labs/sse/v2"
 	"github.com/rs/zerolog"
+	"gopkg.in/cenkalti/backoff.v1"
 )
 
 // Events feeds requested events with the given topics to the supplied handler.
@@ -64,6 +65,8 @@ func (s *Service) Events(ctx context.Context, opts *api.EventsOpts) error {
 			KeepAlive: 2 * time.Second,
 		}).Dial,
 	}
+	// The SSE client returns the first error, because the loop below reconnects after one second.
+	sseClient.ReconnectStrategy = new(backoff.StopBackOff)
 
 	go func() {
 		for {
